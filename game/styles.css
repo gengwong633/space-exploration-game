@@ -1,0 +1,159 @@
+/* Starlight Survey interface: a dark flight-deck chrome over the star map. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #02030a;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e8ecf7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+#stage {
+  position: relative;
+  width: 1280px;
+  height: 720px;
+  overflow: hidden;
+  background: #05070f;
+}
+
+#game { display: block; width: 1280px; height: 720px; }
+
+#topbar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  padding: 0 16px;
+  background: rgba(6, 10, 22, 0.82);
+  border-bottom: 1px solid rgba(127, 212, 255, 0.25);
+}
+
+.brand {
+  font-weight: 800;
+  letter-spacing: 2px;
+  font-size: 16px;
+  color: #7fd4ff;
+  white-space: nowrap;
+}
+
+.meter { display: flex; align-items: center; gap: 8px; }
+.meter-label, .stat-label {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #9aa7c2;
+}
+.meter-bar {
+  width: 170px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(127, 212, 255, 0.35);
+  border-radius: 6px;
+  overflow: hidden;
+}
+#fuel-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #38b6ff, #5ee6a0);
+  transition: width 0.2s linear;
+}
+#fuel-fill.low { background: linear-gradient(90deg, #ff6b6b, #ffb347); }
+.meter-value { font-size: 13px; font-weight: 700; min-width: 38px; }
+
+.stat { display: flex; align-items: baseline; gap: 7px; }
+.stat-value { font-size: 15px; font-weight: 700; }
+.stat-value.low, #clock.low { color: #ff6b6b; }
+
+#log-panel {
+  position: absolute;
+  top: 58px;
+  right: 12px;
+  width: 282px;
+  max-height: 300px;
+  background: rgba(6, 10, 22, 0.78);
+  border: 1px solid rgba(127, 212, 255, 0.25);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow: hidden;
+}
+.panel-title {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #7fd4ff;
+  font-weight: 700;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(127, 212, 255, 0.2);
+  padding-bottom: 6px;
+}
+#log { font-size: 12.5px; line-height: 1.45; }
+.log-entry { margin-bottom: 7px; color: #cfd8ea; }
+.log-entry b { color: #ffd166; }
+.log-time { color: #7f8ba3; font-size: 11px; margin-right: 4px; }
+
+#bottombar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: rgba(6, 10, 22, 0.82);
+  border-top: 1px solid rgba(127, 212, 255, 0.25);
+  font-size: 12.5px;
+}
+#scan-status { color: #7fd4ff; font-weight: 600; }
+#controls { color: #9aa7c2; }
+
+#toast {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 209, 102, 0.95);
+  color: #1a1405;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+#toast.visible { opacity: 1; }
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(3, 5, 12, 0.55);
+}
+#overlay.hidden { display: none; }
+#overlay-card {
+  width: 620px;
+  text-align: center;
+  background: rgba(6, 10, 22, 0.88);
+  border: 1px solid rgba(127, 212, 255, 0.4);
+  border-radius: 12px;
+  padding: 34px 40px;
+}
+#overlay-title {
+  font-size: 34px;
+  letter-spacing: 5px;
+  color: #7fd4ff;
+  margin-bottom: 16px;
+}
+#overlay-body { font-size: 15.5px; line-height: 1.6; color: #d5dcea; }
+#overlay-body b { color: #ffd166; }
+#overlay-hint {
+  margin-top: 20px;
+  font-size: 13px;
+  color: #9aa7c2;
+  letter-spacing: 0.4px;
+}

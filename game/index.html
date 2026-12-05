@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starlight Survey</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <header id="topbar">
+    <div class="brand">✦ STARLIGHT SURVEY</div>
+    <div class="meter">
+      <span class="meter-label">FUEL</span>
+      <div class="meter-bar"><div id="fuel-fill"></div></div>
+      <span id="fuel-text" class="meter-value">100%</span>
+    </div>
+    <div class="stat"><span class="stat-label">CLOCK</span><span id="clock" class="stat-value">2:00</span></div>
+    <div class="stat"><span class="stat-label">CHARTED</span><span id="charted" class="stat-value">0 / 6</span></div>
+    <div class="stat"><span class="stat-label">RESOURCES</span><span id="resources" class="stat-value">0 units</span></div>
+  </header>
+
+  <aside id="log-panel">
+    <div class="panel-title">▸ DISCOVERY LOG</div>
+    <div id="log"></div>
+  </aside>
+
+  <footer id="bottombar">
+    <span id="scan-status">Next survey: Aurelia — click it to scan</span>
+    <span id="controls">WASD / arrows thrust · click planet to scan · E scan nearby · fly close to chart · R restart</span>
+  </footer>
+
+  <div id="toast"></div>
+
+  <div id="overlay">
+    <div id="overlay-card">
+      <h1 id="overlay-title">STARLIGHT SURVEY</h1>
+      <p id="overlay-body"></p>
+      <p id="overlay-hint"></p>
+    </div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
