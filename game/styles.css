@@ -66,6 +66,7 @@ body {
 
 .stat { display: flex; align-items: baseline; gap: 7px; }
 .stat-value { font-size: 15px; font-weight: 700; }
+#resources { color: #ffd166; }
 .stat-value.low, #clock.low { color: #ff6b6b; }
 
 #log-panel {
@@ -136,12 +137,12 @@ body {
 }
 #overlay.hidden { display: none; }
 #overlay-card {
-  width: 620px;
+  width: 480px;
   text-align: center;
   background: rgba(6, 10, 22, 0.88);
   border: 1px solid rgba(127, 212, 255, 0.4);
   border-radius: 12px;
-  padding: 34px 40px;
+  padding: 28px 32px;
 }
 #overlay-title {
   font-size: 34px;

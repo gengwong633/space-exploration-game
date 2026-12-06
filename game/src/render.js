@@ -1,11 +1,12 @@
 // Canvas drawing for Starlight Survey: the starfield, the planets, the
 // depots, and the survey ship — everything the judge sees of the game.
 import { WORLD_WIDTH, WORLD_HEIGHT, SCAN_RANGE, CHART_RANGE, DEPOT_RANGE, distance } from './world.js';
+import { drawPlanetSurface } from './planet-art.js';
 
 const NEBULA_COLORS = [
-  ['rgba(90, 60, 160, 0.20)', 'rgba(90, 60, 160, 0)'],
-  ['rgba(40, 120, 130, 0.18)', 'rgba(40, 120, 130, 0)'],
-  ['rgba(170, 100, 50, 0.14)', 'rgba(170, 100, 50, 0)'],
+  ['rgba(90, 60, 160, 0.26)', 'rgba(90, 60, 160, 0)'],
+  ['rgba(40, 120, 130, 0.24)', 'rgba(40, 120, 130, 0)'],
+  ['rgba(170, 100, 50, 0.18)', 'rgba(170, 100, 50, 0)'],
 ];
 
 /** Paint the stars and nebulae once onto an offscreen canvas. */
@@ -26,11 +27,37 @@ export function paintStarfield(world) {
     ctx.arc(nebula.x, nebula.y, nebula.radius, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Distant galaxies: faint tilted ellipses far behind the Reach.
+  for (const galaxy of world.galaxies) {
+    ctx.save();
+    ctx.translate(galaxy.x, galaxy.y);
+    ctx.rotate(galaxy.angle);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, galaxy.rx);
+    glow.addColorStop(0, 'rgba(200, 215, 255, 0.16)');
+    glow.addColorStop(1, 'rgba(200, 215, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, galaxy.rx, galaxy.ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
   for (const star of world.stars) {
     ctx.fillStyle = star.warm ? 'rgba(255, 220, 170, 0.9)' : 'rgba(220, 235, 255, 0.9)';
     ctx.beginPath();
     ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
     ctx.fill();
+    if (star.bright) {
+      // A bright star wears a sparkle cross.
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.lineWidth = 1;
+      const arm = 7;
+      ctx.beginPath();
+      ctx.moveTo(star.x - arm, star.y);
+      ctx.lineTo(star.x + arm, star.y);
+      ctx.moveTo(star.x, star.y - arm);
+      ctx.lineTo(star.x, star.y + arm);
+      ctx.stroke();
+    }
   }
   return layer;
 }
@@ -47,13 +74,8 @@ function drawPlanet(ctx, planet, time) {
   ctx.beginPath();
   ctx.arc(planet.x, planet.y, planet.radius, 0, Math.PI * 2);
   ctx.fill();
-  // Craters and surface marks, darker than the body.
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  for (const crater of planet.craters) {
-    ctx.beginPath();
-    ctx.arc(planet.x + crater.dx * planet.radius, planet.y + crater.dy * planet.radius, crater.r * planet.radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // Each world wears its own face: bands, ice, lava, haze, relic, crystal.
+  drawPlanetSurface(ctx, planet);
   if (planet.ring) {
     ctx.strokeStyle = 'rgba(211, 179, 247, 0.75)';
     ctx.lineWidth = 3;
@@ -71,7 +93,8 @@ function drawPlanet(ctx, planet, time) {
     ctx.fillStyle = '#5ee6a0';
     ctx.font = 'bold 15px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('✓ CHARTED', planet.x, planet.y - planet.radius - 14);
+    // Never let the tag slide under the top bar on high planets.
+    ctx.fillText('✓ CHARTED', planet.x, Math.max(planet.y - planet.radius - 14, 64));
   } else if (planet.scanned) {
     ctx.strokeStyle = 'rgba(255, 209, 102, 0.8)';
     ctx.lineWidth = 2;
@@ -108,32 +131,32 @@ function drawPlanet(ctx, planet, time) {
 
 function drawDepot(ctx, depot, time) {
   const blink = 0.5 + 0.5 * Math.sin(time * 3 + depot.id * 2);
-  ctx.strokeStyle = '#ffd166';
+  ctx.strokeStyle = depot.color;
   ctx.lineWidth = 2;
   ctx.fillStyle = '#1a2233';
   ctx.beginPath();
-  ctx.moveTo(depot.x, depot.y - 16);
-  ctx.lineTo(depot.x + 14, depot.y);
-  ctx.lineTo(depot.x, depot.y + 16);
-  ctx.lineTo(depot.x - 14, depot.y);
+  ctx.moveTo(depot.x, depot.y - 18);
+  ctx.lineTo(depot.x + 16, depot.y);
+  ctx.lineTo(depot.x, depot.y + 18);
+  ctx.lineTo(depot.x - 16, depot.y);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(depot.x, depot.y - 16);
-  ctx.lineTo(depot.x, depot.y - 26);
+  ctx.moveTo(depot.x, depot.y - 18);
+  ctx.lineTo(depot.x, depot.y - 28);
   ctx.stroke();
   ctx.fillStyle = `rgba(255, 90, 90, ${0.4 + 0.6 * blink})`;
   ctx.beginPath();
-  ctx.arc(depot.x, depot.y - 26, 3, 0, Math.PI * 2);
+  ctx.arc(depot.x, depot.y - 28, 3, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#e8ecf7';
   ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(depot.name, depot.x, depot.y + 34);
-  ctx.fillStyle = '#ffd166';
-  ctx.font = '11px system-ui, sans-serif';
-  ctx.fillText('FUEL DEPOT', depot.x, depot.y + 49);
+  ctx.fillText(depot.name, depot.x, depot.y + 36);
+  ctx.fillStyle = depot.color;
+  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.fillText(depot.tag, depot.x, depot.y + 51);
 }
 
 /** The survey ship: a dart silhouette with a cockpit dot and a live flame. */
@@ -141,15 +164,16 @@ function drawShip(ctx, ship, time) {
   ctx.save();
   ctx.translate(ship.x, ship.y);
   ctx.rotate(ship.angle);
+  ctx.scale(1.3, 1.3);
   if (ship.thrusting) {
-    const flicker = 14 + 6 * Math.sin(time * 40);
-    const flame = ctx.createLinearGradient(-12, 0, -12 - flicker - 10, 0);
+    const flicker = 16 + 7 * Math.sin(time * 40);
+    const flame = ctx.createLinearGradient(-12, 0, -12 - flicker - 12, 0);
     flame.addColorStop(0, 'rgba(255, 200, 90, 0.95)');
     flame.addColorStop(1, 'rgba(255, 90, 40, 0)');
     ctx.fillStyle = flame;
     ctx.beginPath();
     ctx.moveTo(-12, -5);
-    ctx.lineTo(-12 - flicker - 10, 0);
+    ctx.lineTo(-12 - flicker - 12, 0);
     ctx.lineTo(-12, 5);
     ctx.closePath();
     ctx.fill();
@@ -218,6 +242,20 @@ export function drawScene(ctx, world, starfield, time) {
     ctx.stroke();
   }
   drawCourseLine(ctx, world);
+  // The scan beam: a live line from the ship to the world being scanned,
+  // so a scan reads as an action, not just a ring.
+  if (world.scanTarget && !world.scanBlocked) {
+    const target = world.scanTarget;
+    const beam = ctx.createLinearGradient(world.ship.x, world.ship.y, target.x, target.y);
+    beam.addColorStop(0, 'rgba(127, 212, 255, 0.85)');
+    beam.addColorStop(1, 'rgba(127, 212, 255, 0.25)');
+    ctx.strokeStyle = beam;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(world.ship.x, world.ship.y);
+    ctx.lineTo(target.x, target.y);
+    ctx.stroke();
+  }
   for (const depot of world.depots) drawDepot(ctx, depot, time);
   for (const planet of world.planets) {
     const scanning = world.scanTarget === planet;

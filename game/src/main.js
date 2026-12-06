@@ -61,8 +61,9 @@ function showOverlay(kind) {
     $('overlay-title').textContent = 'SURVEY COMPLETE';
     $('overlay-body').innerHTML =
       `All <b>6 worlds charted</b> in ${clockText(world.elapsed)} with ` +
-      `<b>${world.resources} resource units</b> aboard and ${Math.round(world.fuel)}% fuel to spare. ` +
-      'The Veridian Reach is on the charts. Command sends its thanks, Surveyor.';
+      `<b>${world.resources} resource units</b> aboard and ${Math.round(world.fuel)}% fuel to spare` +
+      (world.relicBonus ? ', including the <b>+30 relic bonus</b> from Nadir\'s Veil' : '') +
+      '. The Veridian Reach is on the charts. Command sends its thanks, Surveyor.';
     $('overlay-hint').textContent = 'Press R to fly again';
     overlay.classList.remove('hidden');
   } else if (kind === 'lost') {
@@ -86,6 +87,9 @@ function handleEvents(events, silent = false) {
     } else if (event.type === 'charted') {
       addLog(`<b>${event.planet.name}</b> charted ✓ — ${event.planet.resource} secured.`, event.t);
       if (!silent) chartChime();
+    } else if (event.type === 'relic-bonus') {
+      addLog(`<b>RELIC BONUS +${event.bonus}</b> — the ${event.planet.name} cipher cracks open. Command pays for the secret.`, event.t);
+      if (!silent) blip(1320, 0.15, 'sine', 0.1);
     } else if (event.type === 'fuel-full') {
       addLog(`Tanks full at <b>${event.depot.name}</b>.`, event.t);
       if (!silent) blip(880, 0.1, 'sine', 0.08);
@@ -119,9 +123,15 @@ function updateHud() {
     $('scan-status').textContent = `Locked on ${scanLock.name} — fly closer to scan`;
   } else {
     const near = nearestUncharted(world);
-    $('scan-status').textContent = near
-      ? `Next survey: ${near.name} — click it to scan`
-      : 'All worlds charted';
+    if (near) {
+      const d = Math.round(distance(world.ship.x, world.ship.y, near.x, near.y));
+      // Rough fuel to reach it: thrusting burns 14.5%/s and the ship cruises
+      // near 120 units/s, so each 100 units of road costs about 12 fuel.
+      const fuel = Math.max(1, Math.round(d * 0.12));
+      $('scan-status').textContent = `Next survey: ${near.name} — ${d}u away, ~${fuel} fuel — click it to scan`;
+    } else {
+      $('scan-status').textContent = 'All worlds charted';
+    }
   }
   if (toastTimer > 0) {
     toastTimer -= 1 / 60;

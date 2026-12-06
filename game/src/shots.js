@@ -2,7 +2,7 @@
 // rules forward from a fresh world under a simple autopilot, so every frame
 // is what a short game really looks like and the same seed always gives the
 // same frame. No DOM here — this module also runs in Node for tuning.
-import { stepWorld, nearestUncharted, distance, SCAN_RANGE } from './world.js';
+import { stepWorld, nearestUncharted, distance, SCAN_RANGE, DEPOT_RANGE } from './world.js';
 
 const STEP = 1 / 60;
 const START_DRIFT_SECONDS = 4;
@@ -27,11 +27,21 @@ function nearestDepot(world) {
 }
 
 /**
- * Steer the ship: aim for a depot when the tanks run low, else for the
- * nearest uncharted planet; scan a planet in range on the way in.
+ * Steer the ship: fill the tanks before a long leg, aim for a depot when
+ * they run low, else for the nearest uncharted planet; scan a planet in
+ * range on the way in.
  */
 export function autopilotInput(world, allowScan = true) {
   const ship = world.ship;
+  // A skilled pilot fills the tanks — but only to a working level: topping
+  // to full before every short hop wastes the mission clock, and a tank left
+  // at ~42 still covers the next leg plus its scan. Hover until the tanks
+  // hold enough for the next leg, then fly.
+  for (const depot of world.depots) {
+    if (distance(ship.x, ship.y, depot.x, depot.y) < DEPOT_RANGE && world.fuel < 42) {
+      return { thrustX: 0, thrustY: 0, scan: null };
+    }
+  }
   let goal = null;
   if (world.fuel < 28) goal = nearestDepot(world);
   if (!goal) goal = nearestUncharted(world);

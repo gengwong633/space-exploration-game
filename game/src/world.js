@@ -6,16 +6,16 @@ export const WORLD_WIDTH = 1280;
 export const WORLD_HEIGHT = 720;
 export const MISSION_SECONDS = 120;
 export const SCAN_RANGE = 300;
-export const SCAN_SECONDS = 4.0;
-export const SCAN_FUEL_COST = 12;
+export const SCAN_SECONDS = 4.5;
+export const SCAN_FUEL_COST = 21;
 export const SCAN_MAX_SPEED = 60;
 export const CHART_RANGE = 78;
 export const DEPOT_RANGE = 92;
 export const THRUST_ACCEL = 110;
 export const MAX_SPEED = 170;
 export const FUEL_MAX = 100;
-export const FUEL_DRAIN_PER_SECOND = 13.0;
-export const REFUEL_PER_SECOND = 20;
+export const FUEL_DRAIN_PER_SECOND = 14.5;
+export const RELIC_BONUS = 30;
 
 // The six worlds worth reaching. Each carries one resource and one story.
 export const PLANET_DEFS = [
@@ -26,6 +26,7 @@ export const PLANET_DEFS = [
     color: '#e8a34c',
     accent: '#f7d08a',
     radius: 46,
+    art: 'bands',
     flavor: 'Storm bands hide helium-3 pockets in the upper clouds.',
   },
   {
@@ -35,6 +36,7 @@ export const PLANET_DEFS = [
     color: '#4c9de8',
     accent: '#9fd0f7',
     radius: 40,
+    art: 'ice',
     flavor: 'A frozen ocean world; ice ridges glitter at the terminator.',
   },
   {
@@ -44,6 +46,7 @@ export const PLANET_DEFS = [
     color: '#d95f43',
     accent: '#f7a58a',
     radius: 34,
+    art: 'lava',
     flavor: 'Volcanic plains, rich in titanium beneath the ash.',
   },
   {
@@ -53,6 +56,7 @@ export const PLANET_DEFS = [
     color: '#8ac98a',
     accent: '#c4e8c4',
     radius: 30,
+    art: 'haze',
     flavor: 'Thin green haze — xenon trapped in the high atmosphere.',
   },
   {
@@ -62,6 +66,7 @@ export const PLANET_DEFS = [
     color: '#a06fd8',
     accent: '#d3b3f7',
     radius: 38,
+    art: 'relic',
     flavor: 'Something old orbits here. It is not natural. It is not dead.',
     ring: true,
   },
@@ -72,13 +77,16 @@ export const PLANET_DEFS = [
     color: '#4cc8c0',
     accent: '#a5ece6',
     radius: 32,
+    art: 'crystal',
     flavor: 'Crystal fields hum at a frequency the ship can almost hear.',
   },
 ];
 
 export const DEPOT_DEFS = [
-  { name: 'Relay Station K-7', color: '#ffd166' },
-  { name: 'Relay Station V-2', color: '#ffd166' },
+  // The two relays are not twins: K-7 fills the tanks fast, V-2 trickles.
+  // A route that swings by K-7 buys time; one that settles for V-2 pays it.
+  { name: 'Relay Station K-7', color: '#ffd166', rate: 20, tag: 'FAST REFUEL' },
+  { name: 'Relay Station V-2', color: '#ffb347', rate: 10, tag: 'SLOW RELAY' },
 ];
 
 /**
@@ -88,23 +96,39 @@ export const DEPOT_DEFS = [
  */
 export function createWorld(seed) {
   const rng = mulberry32(seed);
+  // The decor (stars, galaxies, nebulae) draws from its own stream, so the
+  // layout's own randomness — planet and depot jitter — is exactly the
+  // original's, seed for seed, and the map geometry never moves.
+  const decor = mulberry32(seed ^ 0x5f3759df);
   const stars = [];
-  for (let i = 0; i < 170; i += 1) {
+  for (let i = 0; i < 260; i += 1) {
     stars.push({
-      x: range(rng, 0, WORLD_WIDTH),
-      y: range(rng, 0, WORLD_HEIGHT),
-      size: range(rng, 0.6, 2.2),
-      twinkle: range(rng, 0, Math.PI * 2),
-      warm: rng() < 0.25,
+      x: range(decor, 0, WORLD_WIDTH),
+      y: range(decor, 0, WORLD_HEIGHT),
+      size: range(decor, 0.6, 2.2),
+      twinkle: range(decor, 0, Math.PI * 2),
+      warm: decor() < 0.25,
+      // A few bright stars carry a sparkle the renderer draws as a cross.
+      bright: decor() < 0.05,
+    });
+  }
+  const galaxies = [];
+  for (let i = 0; i < 2; i += 1) {
+    galaxies.push({
+      x: range(decor, 120, WORLD_WIDTH - 120),
+      y: range(decor, 100, WORLD_HEIGHT - 100),
+      rx: range(decor, 60, 110),
+      ry: range(decor, 18, 34),
+      angle: range(decor, -0.6, 0.6),
     });
   }
   const nebulae = [];
   for (let i = 0; i < 5; i += 1) {
     nebulae.push({
-      x: range(rng, 80, WORLD_WIDTH - 80),
-      y: range(rng, 80, WORLD_HEIGHT - 80),
-      radius: range(rng, 120, 240),
-      hue: rangeInt(rng, 0, 2),
+      x: range(decor, 80, WORLD_WIDTH - 80),
+      y: range(decor, 80, WORLD_HEIGHT - 80),
+      radius: range(decor, 140, 260),
+      hue: rangeInt(decor, 0, 2),
     });
   }
 
@@ -121,6 +145,8 @@ export function createWorld(seed) {
       y: slot.y + range(rng, -35, 35),
       scanned: false,
       charted: false,
+      // Kept for the layout's random stream: the craters are dealt here so
+      // every seed's planet and depot jitter matches the original map.
       craters: Array.from({ length: 5 }, () => ({
         dx: range(rng, -0.55, 0.55),
         dy: range(rng, -0.55, 0.55),
@@ -138,6 +164,7 @@ export function createWorld(seed) {
   return {
     seed,
     stars,
+    galaxies,
     nebulae,
     planets,
     depots,
@@ -147,6 +174,7 @@ export function createWorld(seed) {
     elapsed: 0,
     resources: 0,
     chartedCount: 0,
+    relicBonus: false,
     scanTarget: null,
     scanProgress: 0,
     scanBlocked: false,
@@ -220,13 +248,13 @@ export function stepWorld(world, input, dt) {
   if (ship.y < 14) { ship.y = 14; ship.vy = Math.abs(ship.vy) * 0.5; }
   if (ship.y > WORLD_HEIGHT - 14) { ship.y = WORLD_HEIGHT - 14; ship.vy = -Math.abs(ship.vy) * 0.5; }
 
-  // Fuel depots: drift close and the tanks fill.
+  // Fuel depots: drift close and the tanks fill — fast at K-7, slow at V-2.
   world.refuelling = false;
   for (const depot of world.depots) {
     if (distance(ship.x, ship.y, depot.x, depot.y) < DEPOT_RANGE && world.fuel < FUEL_MAX) {
       world.refuelling = true;
       const before = world.fuel;
-      world.fuel = Math.min(FUEL_MAX, world.fuel + REFUEL_PER_SECOND * dt);
+      world.fuel = Math.min(FUEL_MAX, world.fuel + depot.rate * dt);
       if (before < FUEL_MAX && world.fuel >= FUEL_MAX) events.push({ type: 'fuel-full', depot, t: world.elapsed });
     }
   }
@@ -276,6 +304,13 @@ export function stepWorld(world, input, dt) {
       world.chartedCount += 1;
       world.resources += planet.units;
       events.push({ type: 'charted', planet, t: world.elapsed });
+      // The relic is worth almost nothing on its own — but charting it
+      // cracks its cipher, and Command pays a bonus for the secret.
+      if (planet.name === "Nadir's Veil" && !world.relicBonus) {
+        world.relicBonus = true;
+        world.resources += RELIC_BONUS;
+        events.push({ type: 'relic-bonus', planet, bonus: RELIC_BONUS, t: world.elapsed });
+      }
       if (world.chartedCount === world.planets.length) {
         world.status = 'won';
         events.push({ type: 'mission-complete', t: world.elapsed });
